@@ -122,6 +122,11 @@ func serve(client net.Conn, pr Log, certificate tls.Certificate) error {
 	}
 	defer e.CloseOrPrint(server)
 
+	serverHost, _, err := net.SplitHostPort(*flServer)
+	if err != nil {
+		return errors.Wrap(err, "invalid server address")
+	}
+
 	err = proxy(client, server, pr, true)
 	if err != nil {
 		return errors.Wrap(err, "session terminated")
@@ -131,7 +136,7 @@ func serve(client net.Conn, pr Log, certificate tls.Certificate) error {
 		Certificates: []tls.Certificate{certificate},
 	})
 	tlsServer := tls.Client(server, &tls.Config{
-		InsecureSkipVerify: true,
+		ServerName: serverHost,
 	})
 	// pr("X", "establishing TLS")
 	err = proxy(tlsClient, tlsServer, pr, false)
